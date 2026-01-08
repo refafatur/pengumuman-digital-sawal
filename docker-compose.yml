@@ -1,0 +1,57 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: mysql_pengumuman
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: pengumuman_db
+      MYSQL_USER: user
+      mysql_PASSWORD: user123
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: pma_pengumuman
+    restart: always
+    environment:
+      PMA_HOST: mysql
+      PMA_USER: root
+      PMA_PASSWORD: root
+    ports:
+      - "8081:80"
+    depends_on:
+      - mysql
+
+  laravel:
+    build:
+      context: ./backend-api
+      dockerfile: ../docker/laravel/Dockerfile
+    container_name: laravel_api_pengumuman
+    volumes:
+      - ./backend-api:/var/www
+      - ./ASSET-gambarmonologi:/var/www/public/ASSET-gambarmonologi
+    ports:
+      - "8000:8000"
+    depends_on:
+      - mysql
+    command: php artisan serve --host=0.0.0.0 --port=8000
+
+  nextjs:
+    build:
+      context: ./frontend-app
+      dockerfile: ../docker/nextjs/Dockerfile
+    container_name: nextjs_pengumuman
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://laravel:8000
+    depends_on:
+      - laravel
+
+
+volumes:
+  mysql_data:
